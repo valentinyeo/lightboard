@@ -268,3 +268,65 @@ fn writeIntLe(file: std.Io.File, offset: *u64, comptime T: type, value: T) !void
     std.mem.writeInt(T, &buf, value, .little);
     try writeAllAt(file, offset, &buf);
 }
+
+test "sticky entries do not consume max_items capacity" {
+    const allocator = std.testing.allocator;
+    var h = History.init(20);
+    defer h.deinit(allocator);
+
+    var i: usize = 0;
+    while (i < 16) : (i += 1) {
+        const text = try std.fmt.allocPrint(allocator, "pin-{d}", .{i});
+        try h.push(allocator, .{ .ts_unix = @intCast(i), .item = .{ .text = text }, .sticky = true });
+    }
+    i = 0;
+    while (i < 10) : (i += 1) {
+        const text = try std.fmt.allocPrint(allocator, "clip-{d}", .{i});
+        try h.push(allocator, .{ .ts_unix = @intCast(100 + i), .item = .{ .text = text }, .sticky = false });
+    }
+
+    try std.testing.expectEqual(@as(usize, 26), h.len());
+    var non_sticky: usize = 0;
+    for (h.entries.items) |e| {
+        if (!e.sticky) {
+            const expected = try std.fmt.allocPrint(allocator, "clip-{d}", .{non_sticky});
+            defer allocator.free(expected);
+            try std.testing.expectEqualStrings(expected, e.item.text);
+            non_sticky += 1;
+        }
+    }
+    try std.testing.expectEqual(@as(usize, 10), non_sticky);
+}
+
+test "pushing non-sticky succeeds when sticky count exceeds max_items" {
+    const allocator = std.testing.allocator;
+    var h = History.init(4);
+    defer h.deinit(allocator);
+
+    var i: usize = 0;
+    while (i < 16) : (i += 1) {
+        const text = try std.fmt.allocPrint(allocator, "pin-{d}", .{i});
+        try h.push(allocator, .{ .ts_unix = @intCast(i), .item = .{ .text = text }, .sticky = true });
+    }
+    i = 0;
+    while (i < 6) : (i += 1) {
+        const text = try std.fmt.allocPrint(allocator, "clip-{d}", .{i});
+        try h.push(allocator, .{ .ts_unix = @intCast(100 + i), .item = .{ .text = text }, .sticky = false });
+    }
+
+    try std.testing.expectEqual(@as(usize, 20), h.len());
+    var sticky_count: usize = 0;
+    var non_sticky_count: usize = 0;
+    for (h.entries.items) |e| {
+        if (e.sticky) {
+            sticky_count += 1;
+        } else {
+            const expected = try std.fmt.allocPrint(allocator, "clip-{d}", .{2 + non_sticky_count});
+            defer allocator.free(expected);
+            try std.testing.expectEqualStrings(expected, e.item.text);
+            non_sticky_count += 1;
+        }
+    }
+    try std.testing.expectEqual(@as(usize, 16), sticky_count);
+    try std.testing.expectEqual(@as(usize, 4), non_sticky_count);
+}
