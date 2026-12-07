@@ -39,8 +39,16 @@ pub fn build(b: *std.Build) void {
             .optimize = .Debug,
         }),
     });
-    const test_step = b.step("test", "Run clipboard policy tests on the build host");
+    const history_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/history.zig"),
+            .target = b.graph.host,
+            .optimize = .Debug,
+        }),
+    });
+    const test_step = b.step("test", "Run unit tests on the build host");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+    test_step.dependOn(&b.addRunArtifact(history_tests).step);
 
     const run_step = b.step("run", "Run lightboard");
     const run_cmd = b.addRunArtifact(exe);

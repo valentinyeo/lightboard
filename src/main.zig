@@ -41,7 +41,7 @@ const WHEEL_SCROLL_PX: c_int = 48;
 const PAGE_SCROLL_OVERLAP_PX: c_int = 32;
 
 var gpa = std.heap.DebugAllocator(.{}){};
-var g_history = history.History.init(20);
+var g_history = history.History.init(100);
 var g_message_hwnd: w.HWND = null;
 var g_picker_hwnd: w.HWND = null;
 var g_hotkey_label: []const u8 = "Win+V";

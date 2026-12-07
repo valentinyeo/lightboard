@@ -29,7 +29,7 @@ Links libc. Targets Windows only (subsystem = .Windows).
 
 Output binary: `zig-out/bin/lightboard.exe`
 
-Run `zig build test` for host-native clipboard privacy policy tests, including during Windows cross-compilation. Use `"$ZIG" fmt src/ build.zig` for formatting.
+Run `zig build test` for host-native clipboard privacy policy and history tests, including during Windows cross-compilation. Use `"$ZIG" fmt src/ build.zig` for formatting.
 
 GitHub Actions pins Zig 0.16.0 on `windows-latest`. `.github/workflows/test.yml`
 runs `zig build test` on `master` pushes and pull requests.
@@ -117,7 +117,7 @@ Lightboard is a Windows clipboard history manager written in pure Zig with no ex
 
 - **`src/main.zig`** - Application entry point, Win32 message loop, window management, hotkey registration, picker UI rendering (GDI paint), keyboard/mouse input handling, debug logging, and persistence orchestration. Contains all global state as file-level `var` declarations.
 - **`src/clipboard.zig`** - Clipboard read/write operations. `capture()` reads current clipboard content (text or image), compresses images to disk. `restoreToClipboard()` loads images from disk for pasting. `sendCtrlV()` synthesizes a Ctrl+V keystroke via `SendInput`.
-- **`src/history.zig`** - Data model (`Entry`, `Item`, `ImageMeta`, `History`) and binary persistence. History is a bounded ring buffer (default 20 entries) with consecutive duplicate suppression. File format uses `"LBRD3"` magic header (backward-compatible with `"LBRD1"`/`"LBRD2"`, auto-migrates on first save).
+- **`src/history.zig`** - Data model (`Entry`, `Item`, `ImageMeta`, `History`) and binary persistence. History keeps up to 100 non-sticky entries (sticky/pinned entries do not count toward the cap) with consecutive duplicate suppression. File format uses `"LBRD4"` magic header (backward-compatible with `"LBRD1"`/`"LBRD2"`/`"LBRD3"`, auto-migrates on first save).
 - **`src/image_store.zig`** - Compressed image file management. Saves raw DIB data as LZNT1-compressed `.lz` files in `%LOCALAPPDATA%\lightboard\images\`. Provides save/load/delete operations. Uses ntdll `RtlCompressBuffer`/`RtlDecompressBuffer`.
 - **`src/win32.zig`** - Hand-written Win32 FFI bindings (types, constants, extern function declarations). Includes ntdll compression functions. No auto-generated bindings - add new Win32 functions here as needed.
 

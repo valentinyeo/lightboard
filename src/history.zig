@@ -52,7 +52,11 @@ pub const History = struct {
         }
 
         try self.entries.append(allocator, entry);
-        while (self.entries.items.len > self.max_items) {
+        var non_sticky_count: usize = 0;
+        for (self.entries.items) |e| {
+            if (!e.sticky) non_sticky_count += 1;
+        }
+        while (non_sticky_count > self.max_items) {
             var evict_idx: ?usize = null;
             for (self.entries.items, 0..) |e, ei| {
                 if (!e.sticky) {
@@ -63,6 +67,7 @@ pub const History = struct {
             if (evict_idx) |idx| {
                 const removed = self.entries.orderedRemove(idx);
                 freeEntryData(allocator, removed);
+                non_sticky_count -= 1;
             } else {
                 break;
             }
